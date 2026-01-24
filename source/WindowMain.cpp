@@ -1,9 +1,13 @@
 #include "WindowMain.hpp"
 
 #include "ValueGuard.hpp"
+#include "ChainSolver.hpp"
+
+#include <iostream>
 
 #include <glad/glad.h>
 #include <imgui_internal.h>
+#include <imgui_impl_glfw.h>
 
 const std::string WindowMain::cs_DockingSpaceName = "DOCKING";
 const std::string WindowMain::cs_ViewportWindowName = "Viewport";
@@ -14,6 +18,8 @@ WindowMain::WindowMain() :
 {
     glfwSwapInterval(1); // Enable vsync for the window
     glfwSetWindowUserPointer(m_window, this);
+
+    glfwSetCursorPosCallback(m_window, &WindowMain::GLFW_CursorPosCallback);
 
     m_Context = std::make_shared<Context>();
     m_Scene = std::make_unique<Scene>(m_Context);
@@ -113,6 +119,8 @@ void WindowMain::GUI_UpdateDockingSpace(ImVec2 region)
 
 void WindowMain::GUI_Viewport()
 {
+    m_ViewportPosition = ImGui::GetCursorScreenPos();
+
     GUI_UpdateSceneSize();
     m_Scene->Render();
     GUI_ShowRenderedScene();
@@ -159,7 +167,7 @@ void WindowMain::GUI_Parameters()
 
     ImGui::SeparatorText("Configuration");
 
-    
+
 
     ImGui::SeparatorText("Animation");
 }
@@ -172,4 +180,39 @@ bool WindowMain::GetUpdateDocking()
 void WindowMain::SetUpdateDocking(bool updateDocking)
 {
     b_UpdateDocking = updateDocking;
+}
+
+/* static */
+WindowMain& WindowMain::GetWindow(GLFWwindow* window)
+{
+	WindowMain* myWindow = reinterpret_cast<WindowMain*>(glfwGetWindowUserPointer(window));
+	return *myWindow;
+}
+
+
+/* static */ 
+void WindowMain::GLFW_CursorPosCallback(GLFWwindow* window, double xpos, double ypos)
+{
+    ImGui_ImplGlfw_CursorPosCallback(window, xpos, ypos);
+
+    WindowMain& w = GetWindow(window);
+
+    float x = static_cast<float>(xpos);
+    float y = static_cast<float>(ypos);
+
+    glm::vec2 relativeMousePos = { x - w.m_ViewportPosition.x, y - w.m_ViewportPosition.y};
+    glm::vec2 scenePos = w.m_Scene->Convert_WindowToWorld(relativeMousePos);
+
+    auto chains = ChainSolver::Inverse(w.m_Context->L1, w.m_Context->L2, scenePos);
+
+    if (chains.has_value())
+    {
+        w.m_Context->chainCandidates.first = chains.value().first;
+        w.m_Context->chainCandidates.second = chains.value().second;
+    }
+    else 
+    {
+        w.m_Context->chainCandidates.first = std::nullopt;
+        w.m_Context->chainCandidates.second = std::nullopt;
+    }
 }
