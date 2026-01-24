@@ -1,12 +1,15 @@
 #pragma once 
 
+#include "Context.hpp"
 #include "FrameBuffer.hpp"
+
+#include <memory>
 
 class Scene
 {
 public:
 
-	Scene();
+	Scene(std::shared_ptr<Context> context);
 	~Scene();
 
 	FrameBuffer& GetFrameBuffer();
@@ -20,4 +23,5 @@ private:
 private:
 
 	FrameBuffer m_FrameBuffer;
+	std::shared_ptr<Context> m_Context;
 };

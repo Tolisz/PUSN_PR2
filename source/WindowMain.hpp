@@ -2,6 +2,7 @@
 
 #include "WindowBase.hpp"
 #include "Scene.hpp"
+#include "Context.hpp"
 
 #include <imgui.h>
 #include <string>
@@ -37,4 +38,5 @@ private:
 	bool b_UpdateDocking = true;
 
 	std::unique_ptr<Scene> m_Scene;
+	std::shared_ptr<Context> m_Context;
 };

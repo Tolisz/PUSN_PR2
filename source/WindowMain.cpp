@@ -15,7 +15,8 @@ WindowMain::WindowMain() :
     glfwSwapInterval(1); // Enable vsync for the window
     glfwSetWindowUserPointer(m_window, this);
 
-    m_Scene = std::make_unique<Scene>();
+    m_Context = std::make_shared<Context>();
+    m_Scene = std::make_unique<Scene>(m_Context);
 }
 
 void WindowMain::Render(double deltaTime)
@@ -157,6 +158,8 @@ void WindowMain::GUI_Parameters()
     ImGui::SeparatorText("Parameter space");
 
     ImGui::SeparatorText("Configuration");
+
+    
 
     ImGui::SeparatorText("Animation");
 }
