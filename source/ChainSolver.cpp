@@ -44,11 +44,11 @@ ChainSolver::Inverse(const float& L1, const float& L2, const glm::vec2& point)
 
 	// Compute a1 angles
 	float phi = std::atan2f(y, x);
-	auto compute_gamma = [&](const float& a2){ return std::asinf( (L2 * std::sinf(a2)) / norm ); };
+	float cos_gamma = (L1 * L1 + norm_square - L2 * L2) / (2 * L1 * norm);
+	float gamma = std::acosf(cos_gamma);
+	config_1.a1 = phi - gamma; 
+	config_2.a1 = phi + gamma;
 	
-	config_1.a1 = phi - compute_gamma(config_1.a2); 
-	config_2.a1 = phi - compute_gamma(config_2.a2);
-
 	return { { config_1, config_2 } };
 }
 
