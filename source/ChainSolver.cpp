@@ -51,3 +51,51 @@ ChainSolver::Inverse(const float& L1, const float& L2, const glm::vec2& point)
 
 	return { { config_1, config_2 } };
 }
+
+/* static */ bool
+ChainSolver::ObstacleIntersection(const float& L1, const float& L2, const ChainConfig& chain, const RectangleObstacle& obstacle)
+{
+	auto chainPoints = Forward(L1, L2, chain);
+
+	const auto& p1 = chainPoints.first;
+	const auto& p2 = chainPoints.second;
+
+	const auto& r1 = obstacle.start;
+	const auto& r3 = obstacle.end;
+	const glm::vec2 r2 = {r3.x, r1.y};
+	const glm::vec2 r4 = {r1.x, r3.y};
+
+	auto IntersectsWithRectangle = [&](const glm::vec2& ps, const glm::vec2& pe) -> bool
+		{
+			// If one of the points is inside of the triangle, the segment intersects
+			auto isInside = [&](const glm::vec2& p) 
+				{
+					return 	p.x >= std::min(r1.x, r3.x) && p.x <= std::max(r1.x, r3.x) &&
+							p.y >= std::min(r1.y, r3.y) && p.y <= std::max(r1.y, r3.y);
+				};
+
+    		if (isInside(ps) || isInside(pe)) 
+			{
+				return true;
+			} 
+
+			auto ccw = [](const glm::vec2& a, const glm::vec2& b, const glm::vec2& c) 
+			{
+				return (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x);
+			};
+			
+			// If point C and D lie on opposite sides of the line AB, 
+			// and points A and B lie on opposite sides of line CD, the segments must intersect.
+			auto intersect = [&](const glm::vec2& a, const glm::vec2& b, const glm::vec2& c, const glm::vec2& d) 
+			{
+				return (ccw(a, c, d) != ccw(b, c, d)) && (ccw(a, b, c) != ccw(a, b, d));
+			};
+
+			return intersect(ps, pe, r1, r2) || 
+				   intersect(ps, pe, r2, r3) ||
+           		   intersect(ps, pe, r3, r4) || 
+				   intersect(ps, pe, r4, r1);
+		};
+
+	return IntersectsWithRectangle({0, 0}, p1) || IntersectsWithRectangle(p1, p2);
+}

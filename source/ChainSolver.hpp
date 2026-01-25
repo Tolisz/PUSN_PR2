@@ -16,4 +16,7 @@ public:
 
 	static std::optional<std::pair<ChainConfig, ChainConfig>>
 	Inverse(const float& L1, const float& L2, const glm::vec2& point);
+
+	static bool
+	ObstacleIntersection(const float& L1, const float& L2, const ChainConfig& chain, const RectangleObstacle& obstacle);
 };

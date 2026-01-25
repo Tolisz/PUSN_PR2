@@ -4,7 +4,7 @@
 #include "RectangleObstacle.hpp"
 
 #include <optional>
-#include <set>
+#include <list>
 
 enum class AppMode
 {
@@ -48,5 +48,5 @@ public:
 	// Obstacles Logic 
 
 	obstacle_opt obstacleCandidate;
-	std::set<RectangleObstacle> obstacles;
+	std::list<RectangleObstacle> obstacles;
 };

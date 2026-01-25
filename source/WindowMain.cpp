@@ -175,7 +175,12 @@ void WindowMain::GUI_Parameters()
     ImGui::SeparatorText("Modes");
 
     // ValueGuard buttonColor = ImGui::GetStyle().Colors[ImGuiCol_Button];
-    // ImVec4 buttonActiveColor = ImGui::GetStyle().Colors[ImGuiCol_ButtonActive];    
+    // ImVec4 buttonActiveColor = ImGui::GetStyle().Colors[ImGuiCol_ButtonActive];
+
+    auto RemoveCandidateObstacle = [&]()
+        {
+            m_Context->obstacleCandidate = std::nullopt;
+        };
 
     bool bIsCurrentMode = m_Context->mode == AppMode::EDIT_START_END_CHAINS;
     ImVec4 tintColor = bIsCurrentMode ? ImVec4(0, 1, 0, 1) : ImVec4(0, 0, 0, 1);
@@ -184,6 +189,7 @@ void WindowMain::GUI_Parameters()
     if (ImGui::ImageButton("##Chain", m_IconsSet.GetIconTexture("chain"), {40, 40}, {0, 0}, {1, 1}, {0, 0, 0, 0}, tintColor))
     {
         m_Context->mode = AppMode::EDIT_START_END_CHAINS;
+        RemoveCandidateObstacle();
     }
     ImGui::EndDisabled();
 
@@ -209,6 +215,7 @@ void WindowMain::GUI_Parameters()
     if (ImGui::ImageButton("##Animation", m_IconsSet.GetIconTexture("animation"), {40, 40}, {0, 0}, {1, 1}, {0, 0, 0, 0}, tintColor))
     {
         m_Context->mode = AppMode::ANIMATION;
+        RemoveCandidateObstacle();
     }
     ImGui::EndDisabled();
 
@@ -270,14 +277,30 @@ void WindowMain::GLFW_CursorPosCallback(GLFWwindow* window, double xpos, double 
 
     auto HandleChainsMode = [&]()
         {
-            auto chains = ChainSolver::Inverse(w.m_Context->L1, w.m_Context->L2, scenePos);
+            const auto& L1 = w.m_Context->L1;
+            const auto& L2 = w.m_Context->L2;
+
+            auto chains = ChainSolver::Inverse(L1, L2, scenePos);
 
             if (chains.has_value())
             {
                 w.m_Context->chainCandidates.first = chains.value().first;
                 w.m_Context->chainCandidates.second = chains.value().second;
 
-                // [TODO] Add check agains obtacles
+                auto IntersectWithObstacles = [&](chain_opt& chain) 
+                    {
+                        for (const auto& obstacle : w.m_Context->obstacles)
+                        {
+                            if (ChainSolver::ObstacleIntersection(L1, L2, chain.value(), obstacle))
+                            {
+                                chain = std::nullopt;
+                                return;
+                            }
+                        }
+                    };
+                
+                IntersectWithObstacles(w.m_Context->chainCandidates.first);
+                IntersectWithObstacles(w.m_Context->chainCandidates.second);
             }
             else 
             {
@@ -337,12 +360,7 @@ void WindowMain::GLFW_MouseButtonCallback(GLFWwindow* window, int button, int ac
             {
                 // Try to accept solution
                 auto AcceptSolution = [&w](const chain_opt& chainToSet)
-                    {
-                        // if (!chainToSet.has_value())
-                        // {
-                        //     return;
-                        // }
- 
+                    { 
                         if (w.m_Context->bSetStartChain)
                         {
                             w.m_Context->chainConfiguration_start = chainToSet;
@@ -415,8 +433,44 @@ void WindowMain::GLFW_MouseButtonCallback(GLFWwindow* window, int button, int ac
             else 
             {
                 // Accept the candidate
+                auto& candidate = w.m_Context->obstacleCandidate;
+                w.m_Context->obstacles.push_back(candidate.value());
                 
-                w.m_Context->obstacleCandidate = std::nullopt;
+                // Check if set chains should be redefined
+                const auto& L1 = w.m_Context->L1;
+                const auto& L2 = w.m_Context->L2;
+
+                bool bRemovedStart = false;
+                bool bRemovedEnd = false;
+                if (w.m_Context->chainConfiguration_start.has_value())
+                {
+                    if (ChainSolver::ObstacleIntersection(L1, L2, w.m_Context->chainConfiguration_start.value(), candidate.value()))
+                    {
+                        w.m_Context->chainConfiguration_start = std::nullopt;
+                        bRemovedStart = true;
+                    }
+                }
+
+                if (w.m_Context->chainConfiguration_end.has_value())
+                {
+                    if (ChainSolver::ObstacleIntersection(L1, L2, w.m_Context->chainConfiguration_end.value(), candidate.value()))
+                    {
+                        w.m_Context->chainConfiguration_end = std::nullopt;
+                        bRemovedEnd = true;
+                    }
+                }                
+
+                candidate = std::nullopt;
+
+                // Update chain mode
+                if ((bRemovedStart && bRemovedEnd) || (bRemovedStart && !bRemovedEnd))
+                {
+                    w.m_Context->bSetStartChain = true;
+                }
+                else if (!bRemovedStart && bRemovedEnd)
+                {
+                    w.m_Context->bSetStartChain = false;
+                }
             }
         };
 

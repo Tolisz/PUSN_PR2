@@ -144,10 +144,14 @@ void Scene::RenderInternal()
 	// Draw candidate rectangle
 	if (candidateRectangle.has_value())
 	{
-		DrawRectangle(candidateRectangle.value(), {1.0f, 1.0f, 0.0f, 1.0f});
+		DrawRectangle(candidateRectangle.value(), {1.0f, 0.2f, 1.0f, 1.0f});
 	}
 
 	// Draw all obstacles 
+	for (const auto& rectangle : m_Context->obstacles)
+	{
+		DrawRectangle(rectangle, {1.0f, 1.0f, 0.0f, 1.0f});
+	}
 }
 
 const float& Scene::GetScaler()
