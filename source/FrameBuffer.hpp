@@ -17,7 +17,7 @@ public:
 	void Bind();
 	void Unbind();
 
-	GLuint GetColorTexture();
+	GLuint GetColorTexture() const;
 
 private:
 

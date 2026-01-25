@@ -29,6 +29,8 @@ WindowMain::WindowMain() :
 
     m_Context = std::make_shared<Context>();
     m_Scene = std::make_unique<Scene>(m_Context);
+
+    m_Context->parametricSpace.UpdateSpace(m_Context->L1, m_Context->L2, {});
 }
 
 void WindowMain::Render(double deltaTime)
@@ -172,10 +174,12 @@ void WindowMain::GUI_Parameters()
 {
     ImGui::SeparatorText("Parameter space");
 
-    ImGui::SeparatorText("Modes");
+    const auto& paramSpace = m_Context->parametricSpace;
+    const auto& size = paramSpace.GetSpaceSize();
 
-    // ValueGuard buttonColor = ImGui::GetStyle().Colors[ImGuiCol_Button];
-    // ImVec4 buttonActiveColor = ImGui::GetStyle().Colors[ImGuiCol_ButtonActive];
+    ImGui::Image(paramSpace.GetTexture(), ImVec2(size, size));
+
+    ImGui::SeparatorText("Modes");
 
     auto RemoveCandidateObstacle = [&]()
         {
@@ -225,8 +229,8 @@ void WindowMain::GUI_Parameters()
     ImGui::BeginDisabled(DisableChainsConfiguration);
 
     bool bChangedLength = false;
-    bChangedLength |= ImGui::DragFloat("L1", &m_Context->L1, 0.1f, 0.0f, std::numeric_limits<float>::max(), "%3.f", ImGuiSliderFlags_AlwaysClamp);
-    bChangedLength |= ImGui::DragFloat("L2", &m_Context->L2, 0.1f, 0.0f, std::numeric_limits<float>::max(), "%3.f", ImGuiSliderFlags_AlwaysClamp);
+    bChangedLength |= ImGui::DragFloat("L1", &m_Context->L1, 0.1f, 0.1f, std::numeric_limits<float>::max(), "%.3f", ImGuiSliderFlags_AlwaysClamp);
+    bChangedLength |= ImGui::DragFloat("L2", &m_Context->L2, 0.1f, 0.1f, std::numeric_limits<float>::max(), "%.3f", ImGuiSliderFlags_AlwaysClamp);
 
     ImGui::EndDisabled();
 
@@ -235,6 +239,8 @@ void WindowMain::GUI_Parameters()
         // Just remove alread defined chains
         m_Context->chainConfiguration_start = std::nullopt;
         m_Context->chainConfiguration_end = std::nullopt;
+
+        m_Context->parametricSpace.UpdateSpace(m_Context->L1, m_Context->L2, m_Context->obstacles);
     }
 
     ImGui::SeparatorText("Animation");
@@ -318,8 +324,6 @@ void WindowMain::GLFW_CursorPosCallback(GLFWwindow* window, double xpos, double 
             }
 
             w.m_Context->obstacleCandidate.value().end = scenePos;
-            
-            std::cout << scenePos.x << ", " << scenePos.y << std::endl;
         };
 
     if (w.m_Context->mode == AppMode::EDIT_START_END_CHAINS)
@@ -471,6 +475,9 @@ void WindowMain::GLFW_MouseButtonCallback(GLFWwindow* window, int button, int ac
                 {
                     w.m_Context->bSetStartChain = false;
                 }
+
+                // Update parametric space
+                w.m_Context->parametricSpace.UpdateSpace(L1, L2, w.m_Context->obstacles);
             }
         };
 

@@ -2,6 +2,7 @@
 
 #include "ChainConfig.hpp"
 #include "RectangleObstacle.hpp"
+#include "ChainParametricSpace.hpp"
 
 #include <optional>
 #include <list>
@@ -11,18 +12,6 @@ enum class AppMode
 	EDIT_START_END_CHAINS,
 	EDIT_OBSTACLES,
 	ANIMATION
-};
-
-enum class ChainToSet
-{
-	START,
-	END
-};
-
-enum class ChainSolution
-{
-	FIRST,
-	SECOND
 };
 
 class Context
@@ -49,4 +38,7 @@ public:
 
 	obstacle_opt obstacleCandidate;
 	std::list<RectangleObstacle> obstacles;
+
+	// Parametric Space 
+	ChainParametricSpace parametricSpace;
 };

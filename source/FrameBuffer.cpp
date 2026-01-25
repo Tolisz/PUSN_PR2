@@ -66,7 +66,7 @@ void FrameBuffer::Unbind()
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-GLuint FrameBuffer::GetColorTexture()
+GLuint FrameBuffer::GetColorTexture() const
 {
 	return m_colorTexture;
 }
