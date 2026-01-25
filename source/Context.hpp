@@ -36,6 +36,6 @@ public:
 	bool bChainSolutionFirst = true;
 	std::pair<chain_opt, chain_opt> chainCandidates;
 
-	std::optional<chain_opt> chainConfiguration_start;
-	std::optional<chain_opt> chainConfiguration_end;
+	chain_opt chainConfiguration_start;
+	chain_opt chainConfiguration_end;
 };

@@ -41,7 +41,7 @@ void WindowMain::RenderGUI(double deltaTime)
 {
     GUI_Windows();
 
-    static bool show_demo_window = true;
+    static bool show_demo_window = false;
     if (show_demo_window)
         ImGui::ShowDemoWindow(&show_demo_window);
 }
@@ -220,7 +220,9 @@ void WindowMain::GUI_Parameters()
 
     if (bChangedLength)
     {
-        
+        // Just remove alread defined chains
+        m_Context->chainConfiguration_start = std::nullopt;
+        m_Context->chainConfiguration_end = std::nullopt;
     }
 
     ImGui::SeparatorText("Animation");
@@ -261,18 +263,42 @@ void WindowMain::GLFW_CursorPosCallback(GLFWwindow* window, double xpos, double 
     glm::vec2 relativeMousePos = { x - w.m_ViewportPosition.x, y - w.m_ViewportPosition.y};
     glm::vec2 scenePos = w.m_Scene->Convert_WindowToWorld(relativeMousePos);
 
-    auto chains = ChainSolver::Inverse(w.m_Context->L1, w.m_Context->L2, scenePos);
+    auto HandleChainsMode = [&]()
+        {
+            auto chains = ChainSolver::Inverse(w.m_Context->L1, w.m_Context->L2, scenePos);
 
-    if (chains.has_value())
+            if (chains.has_value())
+            {
+                w.m_Context->chainCandidates.first = chains.value().first;
+                w.m_Context->chainCandidates.second = chains.value().second;
+
+                // [TODO] Add check agains obtacles
+            }
+            else 
+            {
+                w.m_Context->chainCandidates.first = std::nullopt;
+                w.m_Context->chainCandidates.second = std::nullopt;
+            }            
+        };
+
+    auto HandleRectanglesMode = [&]() 
+        {
+
+        };
+
+    switch (w.m_Context->mode)
     {
-        w.m_Context->chainCandidates.first = chains.value().first;
-        w.m_Context->chainCandidates.second = chains.value().second;
+    case AppMode::EDIT_START_END_CHAINS:
+        HandleChainsMode();
+        break;
+    case AppMode::EDIT_OBSTACLES:
+        HandleRectanglesMode();
+        break;
+    default:
+        break;
     }
-    else 
-    {
-        w.m_Context->chainCandidates.first = std::nullopt;
-        w.m_Context->chainCandidates.second = std::nullopt;
-    }
+
+
 }
 
 /* static */ 
@@ -286,28 +312,84 @@ void WindowMain::GLFW_MouseButtonCallback(GLFWwindow* window, int button, int ac
         return;
     }
     
-    switch (w.m_Context->mode)
-    {
-    case AppMode::EDIT_START_END_CHAINS:
-        if (action == GLFW_PRESS)
+    auto HandleChainsMode = [&]()
         {
+            // Handle only when button is pressed
+            if (action != GLFW_PRESS)
+            {
+                return;
+            }
+            
             if (button == GLFW_MOUSE_BUTTON_LEFT)
             {
-                w.m_Context->bChainSolutionFirst = !w.m_Context->bChainSolutionFirst; 
+                // Change solution to be accepted
+                w.m_Context->bChainSolutionFirst = !w.m_Context->bChainSolutionFirst;
             }
             else if (button == GLFW_MOUSE_BUTTON_RIGHT)
             {
-                if (w.m_Context->bSetStartChain)
-                {
+                // Try to accept solution
+                auto AcceptSolution = [&w](const chain_opt& chainToSet)
+                    {
+                        // if (!chainToSet.has_value())
+                        // {
+                        //     return;
+                        // }
+ 
+                        if (w.m_Context->bSetStartChain)
+                        {
+                            w.m_Context->chainConfiguration_start = chainToSet;
+                            w.m_Context->bSetStartChain = false;
+                        }
+                        else 
+                        {
+                            w.m_Context->chainConfiguration_end = chainToSet;
+                            w.m_Context->bSetStartChain = true;                            
+                        }                        
+                    };
 
+                if (w.m_Context->bChainSolutionFirst)
+                {
+                    chain_opt chainToSet;
+                    if (w.m_Context->chainCandidates.first.has_value())
+                    {
+                        chainToSet = w.m_Context->chainCandidates.first;
+                    }
+                    else if (w.m_Context->chainCandidates.second.has_value())
+                    {
+                        chainToSet = w.m_Context->chainCandidates.second;
+                    }
+
+                    AcceptSolution(chainToSet);                 
                 }
                 else 
                 {
+                    chain_opt chainToSet;
+                    if (w.m_Context->chainCandidates.second.has_value())
+                    {
+                        chainToSet = w.m_Context->chainCandidates.second;
+                    }
+                    else if (w.m_Context->chainCandidates.first.has_value())
+                    {
+                        chainToSet = w.m_Context->chainCandidates.first;
+                    }
 
+                    AcceptSolution(chainToSet);                 
                 }
             }
-        }
-        break;
+        };
+
+    auto HandleRectanglesMode = []() 
+        {
+
+        };
+
+    if (w.m_Context->mode == AppMode::EDIT_START_END_CHAINS)
+    {
+        HandleChainsMode();
+    }
+    else if (w.m_Context->mode == AppMode::EDIT_OBSTACLES)
+    {
+        HandleRectanglesMode();
     }
 }
 

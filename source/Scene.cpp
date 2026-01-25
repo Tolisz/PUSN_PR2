@@ -36,42 +36,86 @@ void Scene::Render()
 
 void Scene::RenderInternal()
 {
-	glClearColor(0.5f, 0.6f, 1.0f, 1.0f);
+	glClearColor(0.5f, 0.5f, 1.0f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
 
 	float aspect = static_cast<float>(m_FrameBuffer.GetWidth()) / m_FrameBuffer.GetHeight();
 
-	const auto& candidate1 = m_Context->chainCandidates.first;
-	const auto& candidate2 = m_Context->chainCandidates.second;
+	const auto& candidate_first = m_Context->chainCandidates.first;
+	const auto& candidate_second = m_Context->chainCandidates.second;
+	const auto& chain_start = m_Context->chainConfiguration_start;
+	const auto& chain_end = m_Context->chainConfiguration_end;
 
 	m_chainShader.Use();
 	m_chainShader.set1f("aspect", aspect);
 	m_chainShader.set1f("scaler", m_Scaler);
 	m_chainShader.set2fv("chain[0]", {0, 0});
 
-	if (candidate1.has_value())
-	{
-		ChainConfig config = candidate1.value();
-		auto solution = ChainSolver::Forward(m_Context->L1, m_Context->L2, config);
-		m_chainShader.set2fv("chain[1]", solution.first);
-		m_chainShader.set2fv("chain[2]", solution.second);
+	auto DrawChain = [&](const ChainConfig& config, const glm::vec4& color) 
+		{
+			auto solution = ChainSolver::Forward(m_Context->L1, m_Context->L2, config);
+			m_chainShader.set2fv("chain[1]", solution.first);
+			m_chainShader.set2fv("chain[2]", solution.second);
+			m_chainShader.set4fv("color", color);
 
-		glBindVertexArray(m_dummyVAO);
-		glDrawArrays(GL_LINE_STRIP, 0, 3);
-		glBindVertexArray(0);
+			glBindVertexArray(m_dummyVAO);
+			glDrawArrays(GL_LINE_STRIP, 0, 3);
+			glBindVertexArray(0);
+		};
+
+	// Draw candidates' solutions
+
+	if (m_Context->mode == AppMode::EDIT_START_END_CHAINS)
+	{
+		glm::vec4 color(0.0f, 0.0f, 0.0f, 1.0f);
+
+		if (m_Context->bSetStartChain)
+		{
+			color.b = 1.0f;
+		}
+		else 
+		{
+			color.r = 1.0f;
+		}
+
+		if (m_Context->bChainSolutionFirst)
+		{
+			if (candidate_first.has_value())
+			{
+				DrawChain(candidate_first.value(), color);
+				color.a = 0.3f;
+			}
+			if (candidate_second.has_value())
+			{
+				DrawChain(candidate_second.value(), color);
+			}
+		}
+		else 
+		{
+			if (candidate_second.has_value())
+			{
+				DrawChain(candidate_second.value(), color);
+				color.a = 0.3f;
+			}
+			if (candidate_first.has_value())
+			{
+				DrawChain(candidate_first.value(), color);
+			}
+		}
+	}
+
+	// Draw start and end chain
+
+	if (chain_start.has_value())
+	{
+		DrawChain(chain_start.value(), {0.0f, 0.0f, 1.0f, 1.0f});
+	}
+
+	if (chain_end.has_value())
+	{
+		DrawChain(chain_end.value(), {1.0f, 0.0f, 0.0f, 1.0f});
 	}
 	
-	if (candidate2.has_value())
-	{
-		ChainConfig config = candidate2.value();
-		auto solution = ChainSolver::Forward(m_Context->L1, m_Context->L2, config);
-		m_chainShader.set2fv("chain[1]", solution.first);
-		m_chainShader.set2fv("chain[2]", solution.second);
-
-		glBindVertexArray(m_dummyVAO);
-		glDrawArrays(GL_LINE_STRIP, 0, 3);
-		glBindVertexArray(0);
-	}
 }
 
 const float& Scene::GetScaler()
