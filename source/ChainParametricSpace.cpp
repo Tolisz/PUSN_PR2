@@ -22,12 +22,12 @@ ChainParametricSpace::~ChainParametricSpace()
 
 std::uint16_t& ChainParametricSpace::operator()(const int a1, const int a2)
 {
-	return m_Space[a1 * SPACE_SIZE + a2];
+	return m_Space[(SPACE_SIZE-1 - a1) * SPACE_SIZE + a2];
 }
 
 const std::uint16_t& ChainParametricSpace::operator()(const int a1, const int a2) const
 {
-	return m_Space[a1 * SPACE_SIZE + a2];
+	return m_Space[(SPACE_SIZE-1 - a1) * SPACE_SIZE + a2];
 }
 
 int ChainParametricSpace::GetSpaceSize() const

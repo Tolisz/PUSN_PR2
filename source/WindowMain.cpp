@@ -304,7 +304,6 @@ void WindowMain::GLFW_CursorPosCallback(GLFWwindow* window, double xpos, double 
                             }
                         }
                     };
-                std::cout << glm::degrees(chains.value().first.a1) << ", " << glm::degrees(chains.value().first.a2) << std::endl;
 
                 IntersectWithObstacles(w.m_Context->chainCandidates.first);
                 IntersectWithObstacles(w.m_Context->chainCandidates.second);
