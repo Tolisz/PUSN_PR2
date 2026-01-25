@@ -39,4 +39,5 @@ private:
 
 	GLuint m_dummyVAO;
 	Shader m_chainShader;
+
 };

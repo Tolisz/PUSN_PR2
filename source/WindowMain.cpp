@@ -20,6 +20,12 @@ WindowMain::WindowMain() :
     glfwSetWindowUserPointer(m_window, this);
 
     glfwSetCursorPosCallback(m_window, &WindowMain::GLFW_CursorPosCallback);
+    glfwSetMouseButtonCallback(m_window, &WindowMain::GLFW_MouseButtonCallback);
+    glfwSetScrollCallback(m_window, &WindowMain::GLFW_ScrollCallback);
+
+    m_IconsSet.RegisterIcon("chain", "./resources/chain.png");
+    m_IconsSet.RegisterIcon("rectangle", "./resources/rectangle.png");
+    m_IconsSet.RegisterIcon("animation", "./resources/animation.png");
 
     m_Context = std::make_shared<Context>();
     m_Scene = std::make_unique<Scene>(m_Context);
@@ -35,7 +41,7 @@ void WindowMain::RenderGUI(double deltaTime)
 {
     GUI_Windows();
 
-    static bool show_demo_window = false;
+    static bool show_demo_window = true;
     if (show_demo_window)
         ImGui::ShowDemoWindow(&show_demo_window);
 }
@@ -120,6 +126,7 @@ void WindowMain::GUI_UpdateDockingSpace(ImVec2 region)
 void WindowMain::GUI_Viewport()
 {
     m_ViewportPosition = ImGui::GetCursorScreenPos();
+    b_ViewportHovered = ImGui::IsWindowHovered();
 
     GUI_UpdateSceneSize();
     m_Scene->Render();
@@ -165,9 +172,56 @@ void WindowMain::GUI_Parameters()
 {
     ImGui::SeparatorText("Parameter space");
 
+    ImGui::SeparatorText("Modes");
+
+    // ValueGuard buttonColor = ImGui::GetStyle().Colors[ImGuiCol_Button];
+    // ImVec4 buttonActiveColor = ImGui::GetStyle().Colors[ImGuiCol_ButtonActive];    
+
+    bool bIsCurrentMode = m_Context->mode == AppMode::EDIT_START_END_CHAINS;
+    ImVec4 tintColor = bIsCurrentMode ? ImVec4(0, 1, 0, 1) : ImVec4(0, 0, 0, 1);
+    
+    ImGui::BeginDisabled(bIsCurrentMode);
+    if (ImGui::ImageButton("##Chain", m_IconsSet.GetIconTexture("chain"), {40, 40}, {0, 0}, {1, 1}, {0, 0, 0, 0}, tintColor))
+    {
+        m_Context->mode = AppMode::EDIT_START_END_CHAINS;
+    }
+    ImGui::EndDisabled();
+
+    ImGui::SameLine();
+
+    bIsCurrentMode = m_Context->mode == AppMode::EDIT_OBSTACLES;
+    tintColor = bIsCurrentMode ? ImVec4(0, 1, 0, 1) : ImVec4(0, 0, 0, 1);
+    
+    ImGui::BeginDisabled(bIsCurrentMode);
+    if (ImGui::ImageButton("##Rectangle", m_IconsSet.GetIconTexture("rectangle"), {40, 40}, {0, 0}, {1, 1}, {0, 0, 0, 0}, tintColor))
+    {
+        m_Context->mode = AppMode::EDIT_OBSTACLES;
+    }
+    ImGui::EndDisabled();
+
+    ImGui::SameLine();
+    
+    bIsCurrentMode = m_Context->mode == AppMode::ANIMATION;
+    tintColor = bIsCurrentMode ? ImVec4(0, 1, 0, 1) : ImVec4(0, 0, 0, 1);
+    bool bStartEndChainsDefined = m_Context->chainConfiguration_start.has_value() && m_Context->chainConfiguration_end.has_value();
+    
+    ImGui::BeginDisabled(!bStartEndChainsDefined || bIsCurrentMode);
+    if (ImGui::ImageButton("##Animation", m_IconsSet.GetIconTexture("animation"), {40, 40}, {0, 0}, {1, 1}, {0, 0, 0, 0}, tintColor))
+    {
+        m_Context->mode = AppMode::ANIMATION;
+    }
+    ImGui::EndDisabled();
+
     ImGui::SeparatorText("Configuration");
 
+    bool bChangedLength = false;
+    bChangedLength |= ImGui::DragFloat("L1", &m_Context->L1, 0.1f, 0.0f, std::numeric_limits<float>::max(), "%3.f", ImGuiSliderFlags_AlwaysClamp);
+    bChangedLength |= ImGui::DragFloat("L2", &m_Context->L2, 0.1f, 0.0f, std::numeric_limits<float>::max(), "%3.f", ImGuiSliderFlags_AlwaysClamp);
 
+    if (bChangedLength)
+    {
+        
+    }
 
     ImGui::SeparatorText("Animation");
 }
@@ -196,6 +250,10 @@ void WindowMain::GLFW_CursorPosCallback(GLFWwindow* window, double xpos, double 
     ImGui_ImplGlfw_CursorPosCallback(window, xpos, ypos);
 
     WindowMain& w = GetWindow(window);
+    if (!w.b_ViewportHovered)
+    {
+        return;
+    }
 
     float x = static_cast<float>(xpos);
     float y = static_cast<float>(ypos);
@@ -215,4 +273,55 @@ void WindowMain::GLFW_CursorPosCallback(GLFWwindow* window, double xpos, double 
         w.m_Context->chainCandidates.first = std::nullopt;
         w.m_Context->chainCandidates.second = std::nullopt;
     }
+}
+
+/* static */ 
+void WindowMain::GLFW_MouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
+{
+    ImGui_ImplGlfw_MouseButtonCallback(window, button, action, mods);
+
+    WindowMain& w = GetWindow(window);
+    if (!w.b_ViewportHovered)
+    {
+        return;
+    }
+    
+    switch (w.m_Context->mode)
+    {
+    case AppMode::EDIT_START_END_CHAINS:
+        if (action == GLFW_PRESS)
+        {
+            if (button == GLFW_MOUSE_BUTTON_LEFT)
+            {
+                w.m_Context->bChainSolutionFirst = !w.m_Context->bChainSolutionFirst; 
+            }
+            else if (button == GLFW_MOUSE_BUTTON_RIGHT)
+            {
+                if (w.m_Context->bSetStartChain)
+                {
+
+                }
+                else 
+                {
+
+                }
+            }
+        }
+        break;
+    }
+}
+
+/* static */  
+void WindowMain::GLFW_ScrollCallback(GLFWwindow* window, double xoffset, double yoffset)
+{
+    ImGui_ImplGlfw_ScrollCallback(window, xoffset, yoffset);
+
+    WindowMain& w = GetWindow(window);
+    if (!w.b_ViewportHovered)
+    {
+        return;
+    }
+
+    float currentScaler = w.m_Scene->GetScaler();
+    w.m_Scene->SetScaler(currentScaler + 0.5f * static_cast<float>(yoffset));
 }

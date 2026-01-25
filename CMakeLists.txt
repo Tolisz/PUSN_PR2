@@ -11,7 +11,8 @@ add_subdirectory(externals)
 set(PR2_LINK_LIBS 	PUBLIC glm
               		PUBLIC glfw
               		PUBLIC glad
-					PUBLIC imgui)
+					PUBLIC imgui
+					PUBLIC stb)
 
 set(PR2_EXECUTABLE_NAME PUSN_RP4)
 file(GLOB RP2_SOURCE_FILES source/*.cpp)

@@ -11,10 +11,16 @@ enum class AppMode
 	ANIMATION
 };
 
-enum class ChainType
+enum class ChainToSet
 {
 	START,
 	END
+};
+
+enum class ChainSolution
+{
+	FIRST,
+	SECOND
 };
 
 class Context
@@ -26,8 +32,8 @@ public:
 	float L1 = 1.0f;	// Length of the first link
 	float L2 = 1.0f;	// Length of the second link
 
-	
-	ChainType chainToSet = ChainType::START;
+	bool bSetStartChain = true;
+	bool bChainSolutionFirst = true;
 	std::pair<chain_opt, chain_opt> chainCandidates;
 
 	std::optional<chain_opt> chainConfiguration_start;
