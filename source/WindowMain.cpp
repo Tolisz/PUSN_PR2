@@ -220,6 +220,7 @@ void WindowMain::GUI_Parameters()
     {
         m_Context->mode = AppMode::ANIMATION;
         RemoveCandidateObstacle();
+        m_Context->parametricSpace.FindPath(m_Context->chainConfiguration_start.value(), m_Context->chainConfiguration_end.value());
     }
     ImGui::EndDisabled();
 
@@ -304,6 +305,9 @@ void WindowMain::GLFW_CursorPosCallback(GLFWwindow* window, double xpos, double 
                             }
                         }
                     };
+                
+                // std::cout << "CHAIN 1: " << glm::degrees(chains.value().first.a1) << ", " << glm::degrees(chains.value().first.a2) << std::endl;
+                // std::cout << "CHAIN 2: " << glm::degrees(chains.value().second.a1) << ", " << glm::degrees(chains.value().second.a2) << std::endl << std::endl;
 
                 IntersectWithObstacles(w.m_Context->chainCandidates.first);
                 IntersectWithObstacles(w.m_Context->chainCandidates.second);

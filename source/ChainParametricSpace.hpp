@@ -43,11 +43,12 @@ private:
 	
 	// 1... - gradient
 	std::array<std::uint16_t, SPACE_SIZE * SPACE_SIZE> m_Space;
-	
+
+	std::optional<std::list<ChainConfig>> m_ChainPath = std::nullopt;
+
 	// OpenGL things
 	FrameBuffer m_FrameBuffer;
 	Shader m_SpaceShader;
 	GLuint m_dummyVAO;
 	GLuint m_SpaceTexture;
-
 };

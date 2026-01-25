@@ -4,10 +4,13 @@ in vec2 TexCoords;
 out vec4 FragColor;
 
 uniform usampler2D spaceTexture;
+uniform int PathLength;
 
 void main()
 {
-	uint rawIntVal = texture(spaceTexture, TexCoords).r;
+	vec2 tex_coord = TexCoords.yx;
+	// tex_coord.KCS
+	uint rawIntVal = texture(spaceTexture, tex_coord).r;
 
 	if (rawIntVal == 65535) // Available configuration
 	{
@@ -17,8 +20,12 @@ void main()
 	{
     	FragColor = vec4(1.0f, 0.0f, 0.0f, 1.0f);
 	}
-	else 
+	else if (rawIntVal == 65533) // Found Path
 	{
 		FragColor = vec4(0.0f, 1.0f, 0.0f, 1.0f);
+	}
+	else // Gradient 
+	{
+		FragColor = vec4(0.0f, 0.0f, float(rawIntVal) / float(PathLength), 1.0f);
 	}
 }

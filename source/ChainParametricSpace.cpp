@@ -2,6 +2,9 @@
 
 #include <glm/glm.hpp>
 
+#include <queue>
+#include <iostream>
+
 ChainParametricSpace::ChainParametricSpace():
 	m_FrameBuffer(SPACE_SIZE, SPACE_SIZE)
 {
@@ -22,12 +25,12 @@ ChainParametricSpace::~ChainParametricSpace()
 
 std::uint16_t& ChainParametricSpace::operator()(const int a1, const int a2)
 {
-	return m_Space[(SPACE_SIZE-1 - a1) * SPACE_SIZE + a2];
+	return m_Space[a1 * SPACE_SIZE + a2];
 }
 
 const std::uint16_t& ChainParametricSpace::operator()(const int a1, const int a2) const
 {
-	return m_Space[(SPACE_SIZE-1 - a1) * SPACE_SIZE + a2];
+	return m_Space[a1 * SPACE_SIZE + a2];
 }
 
 int ChainParametricSpace::GetSpaceSize() const
@@ -65,6 +68,7 @@ void ChainParametricSpace::RenderToFrameBuffer()
 	m_SpaceShader.Use();
 
 	m_SpaceShader.set1i("spaceTexture", 0);
+	m_SpaceShader.set1i("PathLength", m_ChainPath.has_value() ? m_ChainPath->size() : 1);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_SpaceTexture);
 
@@ -77,6 +81,8 @@ void ChainParametricSpace::RenderToFrameBuffer()
 
 void ChainParametricSpace::UpdateSpace(const float& L1, const float& L2, const std::list<RectangleObstacle>& obstacles)
 {
+	m_ChainPath = std::nullopt;
+
 	// Update m_Space 
 	for (int a1 = 0; a1 < SPACE_SIZE; ++a1)
 	{
@@ -107,13 +113,88 @@ void ChainParametricSpace::UpdateSpace(const float& L1, const float& L2, const s
 
 void ChainParametricSpace::FindPath(const ChainConfig& start, const ChainConfig& end)
 {
-	int start_a1 = glm::degrees(start.a1);
-	int start_a2 = glm::degrees(start.a2);
+	int sX = static_cast<int>(glm::degrees(start.a1)) % SPACE_SIZE;
+    int sY = static_cast<int>(glm::degrees(start.a2)) % SPACE_SIZE;
+    int eX = static_cast<int>(glm::degrees(end.a1))   % SPACE_SIZE;
+    int eY = static_cast<int>(glm::degrees(end.a2))   % SPACE_SIZE;
 
-	int end_a1 = glm::degrees(end.a1);
-	int end_a2 = glm::degrees(end.a2);
+	std::vector<int> parent(m_Space.size(), -1);
+    std::vector<int> distance(m_Space.size(), 0);
+    std::queue<std::pair<int, int>> q;
 
+	q.push({sX, sY});
+	parent[sY * SPACE_SIZE + sX] = sY * SPACE_SIZE + sX; 
+    distance[sY * SPACE_SIZE + sX] = 1;
+	
+	bool found = false;
+    const int dx[] = {0, 0, 1, -1};
+    const int dy[] = {1, -1, 0, 0};
+	
+	while (!q.empty()) {
+        auto [currX, currY] = q.front();
+        q.pop();
 
+        int currIdx = currY * SPACE_SIZE + currX;
+
+        if (currX == eX && currY == eY) 
+		{
+            found = true;
+            break; 
+        }
+
+        for (int i = 0; i < 4; ++i) 
+		{
+            int nX = (currX + dx[i] + SPACE_SIZE) % SPACE_SIZE;
+            int nY = (currY + dy[i] + SPACE_SIZE) % SPACE_SIZE;
+            int nIdx = nY * SPACE_SIZE + nX;
+
+            if ((*this)(nX, nY) == mark_availableConfiguration && parent[nIdx] == -1) 
+			{
+                parent[nIdx] = currIdx;
+                distance[nIdx] = distance[currIdx] + 1;
+                
+                (*this)(nX, nY) = static_cast<std::uint16_t>(distance[nIdx]);
+                
+                q.push({nX, nY});
+            }
+        }
+    }
+
+	if (found) 
+	{
+		std::list<ChainConfig> foundPath;
+
+        int cX = eX;
+        int cY = eY;
+
+        while (true) 
+		{
+			(*this)(cX, cY) = mark_path;
+            foundPath.push_front({glm::radians((float)cX), glm::radians((float)cY)});
+            
+			if (cX == sX && cY == sY) 
+			{
+				break;
+			} 
+
+            int pIdx = parent[cY * SPACE_SIZE + cX];
+            cX = pIdx % SPACE_SIZE;
+            cY = pIdx / SPACE_SIZE;
+        }
+
+		foundPath.reverse();
+		m_ChainPath = std::move(foundPath);
+
+		// Move data to GPU
+		UpdateSpaceTexture();
+		RenderToFrameBuffer();
+    }
+	else 
+	{
+		std::cout << "CHAIN PATH is not found" << std::endl;
+		m_ChainPath = std::nullopt;
+		return;
+	}
 }
 
 ChainConfig ChainParametricSpace::InterpolateFoundPath(const float& t)
