@@ -273,7 +273,7 @@ void WindowMain::GUI_Parameters()
 
     ImGui::BeginDisabled(m_Context->mode != AppMode::ANIMATION || !m_Context->parametricSpace.PathFound());
 
-    if (ImGui::ImageButton("##PlayPause", m_IconsSet.GetIconTexture(m_Context->bPlayAnimation ? "pause" : "play"), {40, 40}, {0, 0}, {1, 1}))
+    if (ImGui::ImageButton("##PlayPause", m_IconsSet.GetIconTexture(m_Context->bPlayAnimation ? "pause" : "play"), {40, 40}, {0, 0}, {1, 1}, {0, 0, 0, 0}, ImVec4(0, 0, 0, 1)))
     {
         m_Context->bPlayAnimation = !m_Context->bPlayAnimation;
     }
@@ -453,6 +453,13 @@ void WindowMain::GLFW_MouseButtonCallback(GLFWwindow* window, int button, int ac
                     }
 
                     AcceptSolution(chainToSet);                 
+                }
+            }
+            else if (button == GLFW_MOUSE_BUTTON_MIDDLE)
+            {
+                if (w.m_Context->chainConfiguration_start.has_value() && w.m_Context->chainConfiguration_end)
+                {
+                    w.m_Context->bSetStartChain = !w.m_Context->bSetStartChain;
                 }
             }
         };

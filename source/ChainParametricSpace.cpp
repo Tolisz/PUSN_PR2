@@ -183,7 +183,10 @@ void ChainParametricSpace::FindPath(const ChainConfig& start, const ChainConfig&
             cY = pIdx / SPACE_SIZE;
         }
 
-		foundPath.reverse();
+		// Add start and end for interpolation smootheness
+		foundPath.push_front(start);
+		foundPath.push_back(end);
+
 		m_ChainPath = std::move(foundPath);
 
 		// Move data to GPU

@@ -110,15 +110,28 @@ void Scene::RenderInternal()
 
 	// Draw start and end chain
 
+	glLineWidth(3.0f);	
 	if (chain_start.has_value())
 	{
-		DrawChain(chain_start.value(), {0.0f, 0.0f, 1.0f, 1.0f});
+		DrawChain(chain_start.value(), color_chainStart);
 	}
 
 	if (chain_end.has_value())
 	{
-		DrawChain(chain_end.value(), {1.0f, 0.0f, 0.0f, 1.0f});
+		DrawChain(chain_end.value(), color_chainEnd);
 	}
+
+	// Draw Animation chain
+	
+	if (m_Context->mode == AppMode::ANIMATION && 
+		m_Context->parametricSpace.PathFound())
+	{
+		const float& t = m_Context->animationPercent;
+		auto config = m_Context->parametricSpace.InterpolateFoundPath(t);
+		DrawChain(config, (1 - t) * color_chainStart + t * color_chainEnd);
+	}
+
+	glLineWidth(1.0f);
 
 	const auto& candidateRectangle = m_Context->obstacleCandidate; 
 

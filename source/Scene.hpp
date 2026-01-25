@@ -40,4 +40,7 @@ private:
 	GLuint m_dummyVAO;
 	Shader m_chainShader;
 	Shader m_rectangleShader;
+
+	const glm::vec4 color_chainStart = {0.0f, 0.0f, 1.0f, 1.0f};
+	const glm::vec4 color_chainEnd = {1.0f, 0.0f, 0.0f, 1.0f};
 };
