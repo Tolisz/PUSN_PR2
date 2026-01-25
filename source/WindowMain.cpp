@@ -54,7 +54,7 @@ void WindowMain::RenderGUI(double deltaTime)
 {
     GUI_Windows();
 
-    static bool show_demo_window = false;
+    static bool show_demo_window = true;
     if (show_demo_window)
         ImGui::ShowDemoWindow(&show_demo_window);
 }
@@ -481,58 +481,84 @@ void WindowMain::GLFW_MouseButtonCallback(GLFWwindow* window, int button, int ac
             glm::vec2 relativeMousePos = { x - w.m_ViewportPosition.x, y - w.m_ViewportPosition.y};
             glm::vec2 scenePos = w.m_Scene->Convert_WindowToWorld(relativeMousePos);
 
-            if (!w.m_Context->obstacleCandidate.has_value())
+            const auto& L1 = w.m_Context->L1;
+            const auto& L2 = w.m_Context->L2;
+            
+            if (button == GLFW_MOUSE_BUTTON_LEFT)
             {
-                // Create a new candidate
-                RectangleObstacle obstacle;
-                obstacle.start = scenePos;
-                obstacle.end = scenePos;
+                if (!w.m_Context->obstacleCandidate.has_value())
+                {
+                    // Create a new candidate
+                    RectangleObstacle obstacle;
+                    obstacle.start = scenePos;
+                    obstacle.end = scenePos;
 
-                w.m_Context->obstacleCandidate = obstacle; 
+                    w.m_Context->obstacleCandidate = obstacle; 
+                }
+                else 
+                {
+                    // Accept the candidate
+                    auto& candidate = w.m_Context->obstacleCandidate;
+                    w.m_Context->obstacles.push_back(candidate.value());
+                    
+                    // Check if set chains should be redefined
+                    bool bRemovedStart = false;
+                    bool bRemovedEnd = false;
+                    if (w.m_Context->chainConfiguration_start.has_value())
+                    {
+                        if (ChainSolver::ObstacleIntersection(L1, L2, w.m_Context->chainConfiguration_start.value(), candidate.value()))
+                        {
+                            w.m_Context->chainConfiguration_start = std::nullopt;
+                            bRemovedStart = true;
+                        }
+                    }
+
+                    if (w.m_Context->chainConfiguration_end.has_value())
+                    {
+                        if (ChainSolver::ObstacleIntersection(L1, L2, w.m_Context->chainConfiguration_end.value(), candidate.value()))
+                        {
+                            w.m_Context->chainConfiguration_end = std::nullopt;
+                            bRemovedEnd = true;
+                        }
+                    }                
+
+                    candidate = std::nullopt;
+
+                    // Update chain mode
+                    if ((bRemovedStart && bRemovedEnd) || (bRemovedStart && !bRemovedEnd))
+                    {
+                        w.m_Context->bSetStartChain = true;
+                    }
+                    else if (!bRemovedStart && bRemovedEnd)
+                    {
+                        w.m_Context->bSetStartChain = false;
+                    }
+
+                    // Update parametric space
+                    w.m_Context->parametricSpace.UpdateSpace(L1, L2, w.m_Context->obstacles);
+                }
             }
-            else 
+            else if (button == GLFW_MOUSE_BUTTON_RIGHT)
             {
-                // Accept the candidate
-                auto& candidate = w.m_Context->obstacleCandidate;
-                w.m_Context->obstacles.push_back(candidate.value());
+                // Delete obstacle (if visible)
                 
-                // Check if set chains should be redefined
-                const auto& L1 = w.m_Context->L1;
-                const auto& L2 = w.m_Context->L2;
-
-                bool bRemovedStart = false;
-                bool bRemovedEnd = false;
-                if (w.m_Context->chainConfiguration_start.has_value())
+                if (w.m_Context->obstacleCandidate.has_value())
                 {
-                    if (ChainSolver::ObstacleIntersection(L1, L2, w.m_Context->chainConfiguration_start.value(), candidate.value()))
-                    {
-                        w.m_Context->chainConfiguration_start = std::nullopt;
-                        bRemovedStart = true;
-                    }
+                    return;
                 }
+                
+			    auto IsInside = [&](const RectangleObstacle& rect) 
+				{
+                    const auto& r1 = rect.start;
+                    const auto& r3 = rect.end;
+                    const auto& p = scenePos;
 
-                if (w.m_Context->chainConfiguration_end.has_value())
-                {
-                    if (ChainSolver::ObstacleIntersection(L1, L2, w.m_Context->chainConfiguration_end.value(), candidate.value()))
-                    {
-                        w.m_Context->chainConfiguration_end = std::nullopt;
-                        bRemovedEnd = true;
-                    }
-                }                
+					return 	p.x >= std::min(r1.x, r3.x) && p.x <= std::max(r1.x, r3.x) &&
+							p.y >= std::min(r1.y, r3.y) && p.y <= std::max(r1.y, r3.y);
+				};
 
-                candidate = std::nullopt;
-
-                // Update chain mode
-                if ((bRemovedStart && bRemovedEnd) || (bRemovedStart && !bRemovedEnd))
-                {
-                    w.m_Context->bSetStartChain = true;
-                }
-                else if (!bRemovedStart && bRemovedEnd)
-                {
-                    w.m_Context->bSetStartChain = false;
-                }
-
-                // Update parametric space
+                auto it = std::find_if(w.m_Context->obstacles.begin(), w.m_Context->obstacles.end(), IsInside);
+                w.m_Context->obstacles.erase(it);
                 w.m_Context->parametricSpace.UpdateSpace(L1, L2, w.m_Context->obstacles);
             }
         };
@@ -559,5 +585,5 @@ void WindowMain::GLFW_ScrollCallback(GLFWwindow* window, double xoffset, double 
     }
 
     float currentScaler = w.m_Scene->GetScaler();
-    w.m_Scene->SetScaler(currentScaler + 0.5f * static_cast<float>(yoffset));
+    w.m_Scene->SetScaler(currentScaler - 0.5f * static_cast<float>(yoffset));
 }

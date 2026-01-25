@@ -130,7 +130,7 @@ void Scene::RenderInternal()
 		auto config = m_Context->parametricSpace.InterpolateFoundPath(t);
 		DrawChain(config, (1 - t) * color_chainStart + t * color_chainEnd);
 	}
-
+	
 	glLineWidth(1.0f);
 
 	const auto& candidateRectangle = m_Context->obstacleCandidate; 
