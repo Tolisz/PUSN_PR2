@@ -26,6 +26,8 @@ WindowMain::WindowMain() :
     m_IconsSet.RegisterIcon("chain", "./resources/chain.png");
     m_IconsSet.RegisterIcon("rectangle", "./resources/rectangle.png");
     m_IconsSet.RegisterIcon("animation", "./resources/animation.png");
+    m_IconsSet.RegisterIcon("play", "./resources/play.png");
+    m_IconsSet.RegisterIcon("pause", "./resources/pause.png");
 
     m_Context = std::make_shared<Context>();
     m_Scene = std::make_unique<Scene>(m_Context);
@@ -37,6 +39,15 @@ void WindowMain::Render(double deltaTime)
 {
     glClearColor(0.5f, 0.5f, 1.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
+
+    if (m_Context->mode == AppMode::ANIMATION && 
+        m_Context->parametricSpace.PathFound() && 
+        m_Context->bPlayAnimation)
+    {
+        float percent = static_cast<float>(deltaTime) / m_Context->animationDuration;
+        m_Context->animationPercent += percent;
+        m_Context->animationPercent = std::fmodf(m_Context->animationPercent, 1.0f);
+    }
 }
 
 void WindowMain::RenderGUI(double deltaTime)
@@ -174,7 +185,7 @@ void WindowMain::GUI_Parameters()
 {
     ImGui::SeparatorText("Parameter space");
 
-    const auto& paramSpace = m_Context->parametricSpace;
+    auto& paramSpace = m_Context->parametricSpace;
     const auto& size = paramSpace.GetSpaceSize();
 
     ImGui::Image(paramSpace.GetTexture(), ImVec2(size, size));
@@ -186,12 +197,25 @@ void WindowMain::GUI_Parameters()
             m_Context->obstacleCandidate = std::nullopt;
         };
 
+    auto ResetChainPath = [&]() 
+        {
+            if (m_Context->mode != AppMode::ANIMATION)
+            {
+                return;
+            }
+
+            m_Context->bPlayAnimation = false;
+            m_Context->animationPercent = 0.0f;
+            m_Context->parametricSpace.UpdateSpace(m_Context->L1, m_Context->L2, m_Context->obstacles);
+        };
+
     bool bIsCurrentMode = m_Context->mode == AppMode::EDIT_START_END_CHAINS;
     ImVec4 tintColor = bIsCurrentMode ? ImVec4(0, 1, 0, 1) : ImVec4(0, 0, 0, 1);
-    
+     
     ImGui::BeginDisabled(bIsCurrentMode);
     if (ImGui::ImageButton("##Chain", m_IconsSet.GetIconTexture("chain"), {40, 40}, {0, 0}, {1, 1}, {0, 0, 0, 0}, tintColor))
     {
+        ResetChainPath();
         m_Context->mode = AppMode::EDIT_START_END_CHAINS;
         RemoveCandidateObstacle();
     }
@@ -205,6 +229,7 @@ void WindowMain::GUI_Parameters()
     ImGui::BeginDisabled(bIsCurrentMode);
     if (ImGui::ImageButton("##Rectangle", m_IconsSet.GetIconTexture("rectangle"), {40, 40}, {0, 0}, {1, 1}, {0, 0, 0, 0}, tintColor))
     {
+        ResetChainPath();
         m_Context->mode = AppMode::EDIT_OBSTACLES;
     }
     ImGui::EndDisabled();
@@ -245,6 +270,26 @@ void WindowMain::GUI_Parameters()
     }
 
     ImGui::SeparatorText("Animation");
+
+    ImGui::BeginDisabled(m_Context->mode != AppMode::ANIMATION || !m_Context->parametricSpace.PathFound());
+
+    if (ImGui::ImageButton("##PlayPause", m_IconsSet.GetIconTexture(m_Context->bPlayAnimation ? "pause" : "play"), {40, 40}, {0, 0}, {1, 1}))
+    {
+        m_Context->bPlayAnimation = !m_Context->bPlayAnimation;
+    }
+
+    ImGui::SameLine();
+
+    ImGui::BeginGroup();
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.6f);
+    ImGui::DragFloat("Animation Duration", &m_Context->animationDuration, 0.05f, 0.01f, 100.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.6f);
+    ImGui::BeginDisabled(m_Context->bPlayAnimation);
+    ImGui::SliderFloat("Animation Percent", &m_Context->animationPercent, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::EndDisabled();
+    ImGui::EndGroup();
+
+    ImGui::EndDisabled();
 }
 
 bool WindowMain::GetUpdateDocking()

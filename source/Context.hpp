@@ -41,4 +41,9 @@ public:
 
 	// Parametric Space 
 	ChainParametricSpace parametricSpace;
+
+	// Animation Logic and Parameters
+	bool bPlayAnimation = false;
+	float animationDuration = 2.0f;	// Duration in seconds
+	float animationPercent = 0.0f;	// value in [0, 1]
 };

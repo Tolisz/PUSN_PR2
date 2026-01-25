@@ -23,7 +23,8 @@ public:
 
 	void UpdateSpace(const float& L1, const float& L2, const std::list<RectangleObstacle>& obstacles);
 	void FindPath(const ChainConfig& start, const ChainConfig& end);
-
+	bool PathFound();
+	
 	ChainConfig InterpolateFoundPath(const float& t);
 
 private:

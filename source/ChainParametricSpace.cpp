@@ -1,6 +1,7 @@
 #include "ChainParametricSpace.hpp"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/constants.hpp>
 
 #include <queue>
 #include <iostream>
@@ -197,7 +198,53 @@ void ChainParametricSpace::FindPath(const ChainConfig& start, const ChainConfig&
 	}
 }
 
+bool ChainParametricSpace::PathFound()
+{
+	return m_ChainPath.has_value();
+}
+
 ChainConfig ChainParametricSpace::InterpolateFoundPath(const float& t)
 {
-	return {};
+	if (!m_ChainPath.has_value()) 
+	{
+		return {};
+	}
+
+	if (m_ChainPath->size() == 1 || t <= 0.0f) 
+	{
+		return m_ChainPath->front();
+	}
+
+    if (t >= 1.0f) 
+	{
+		return m_ChainPath->back();
+	} 
+
+	float floatIdx = t * (m_ChainPath->size() - 1);
+    size_t index = static_cast<size_t>(floatIdx);
+    float localT = floatIdx - index; // fractional part [0, 1]
+
+    auto it = m_ChainPath->begin();
+    std::advance(it, index);
+    ChainConfig p1 = *it;
+    ChainConfig p2 = *(++it);
+
+    auto lerpAngle = [](float a, float b, float weight) {
+        float diff = b - a;
+        while (diff < -glm::pi<float>()) diff += glm::two_pi<float>();
+        while (diff >  glm::pi<float>()) diff -= glm::two_pi<float>();
+        
+        float result = a + diff * weight;
+
+        while (result < 0) result += glm::two_pi<float>();
+        while (result >= glm::two_pi<float>()) result -= glm::two_pi<float>();
+        
+        return result;
+    };
+	
+    ChainConfig result;
+    result.a1 = lerpAngle(p1.a1, p2.a1, localT);
+    result.a2 = lerpAngle(p1.a2, p2.a2, localT);
+
+    return result;
 }
