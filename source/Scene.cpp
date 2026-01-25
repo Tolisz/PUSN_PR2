@@ -14,6 +14,10 @@ Scene::Scene(std::shared_ptr<Context> context):
 	m_chainShader.AttachShaderFromFile("./shaders/color.frag", GL_FRAGMENT_SHADER);
 	m_chainShader.Link();
 
+	m_rectangleShader.AttachShaderFromFile("./shaders/rectangle.vert", GL_VERTEX_SHADER);
+	m_rectangleShader.AttachShaderFromFile("./shaders/color.frag", GL_FRAGMENT_SHADER);
+	m_rectangleShader.Link();
+
 	glGenVertexArrays(1, &m_dummyVAO);
 }
 
@@ -115,7 +119,35 @@ void Scene::RenderInternal()
 	{
 		DrawChain(chain_end.value(), {1.0f, 0.0f, 0.0f, 1.0f});
 	}
-	
+
+	const auto& candidateRectangle = m_Context->obstacleCandidate; 
+
+	m_rectangleShader.Use();
+	m_rectangleShader.set1f("aspect", aspect);
+	m_rectangleShader.set1f("scaler", m_Scaler);
+
+	auto DrawRectangle = [&](const RectangleObstacle& rect, const glm::vec4& color)
+		{
+			glm::vec2 rectangleVertices[4] = {
+				rect.start,	{rect.start.x, rect.end.y},
+				rect.end,	{rect.end.x, rect.start.y},
+			};
+
+			m_rectangleShader.set2fv("rectangle", rectangleVertices, 4);
+			m_rectangleShader.set4fv("color", color);
+
+			glBindVertexArray(m_dummyVAO);
+			glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+			glBindVertexArray(0);
+		};
+
+	// Draw candidate rectangle
+	if (candidateRectangle.has_value())
+	{
+		DrawRectangle(candidateRectangle.value(), {1.0f, 1.0f, 0.0f, 1.0f});
+	}
+
+	// Draw all obstacles 
 }
 
 const float& Scene::GetScaler()

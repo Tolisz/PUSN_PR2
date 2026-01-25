@@ -214,9 +214,14 @@ void WindowMain::GUI_Parameters()
 
     ImGui::SeparatorText("Configuration");
 
+    bool DisableChainsConfiguration = m_Context->mode != AppMode::EDIT_START_END_CHAINS; 
+    ImGui::BeginDisabled(DisableChainsConfiguration);
+
     bool bChangedLength = false;
     bChangedLength |= ImGui::DragFloat("L1", &m_Context->L1, 0.1f, 0.0f, std::numeric_limits<float>::max(), "%3.f", ImGuiSliderFlags_AlwaysClamp);
     bChangedLength |= ImGui::DragFloat("L2", &m_Context->L2, 0.1f, 0.0f, std::numeric_limits<float>::max(), "%3.f", ImGuiSliderFlags_AlwaysClamp);
+
+    ImGui::EndDisabled();
 
     if (bChangedLength)
     {
@@ -283,22 +288,25 @@ void WindowMain::GLFW_CursorPosCallback(GLFWwindow* window, double xpos, double 
 
     auto HandleRectanglesMode = [&]() 
         {
+            // Handle only if candidate exists
+            if (!w.m_Context->obstacleCandidate.has_value())
+            {
+                return;
+            }
 
+            w.m_Context->obstacleCandidate.value().end = scenePos;
+            
+            std::cout << scenePos.x << ", " << scenePos.y << std::endl;
         };
 
-    switch (w.m_Context->mode)
+    if (w.m_Context->mode == AppMode::EDIT_START_END_CHAINS)
     {
-    case AppMode::EDIT_START_END_CHAINS:
         HandleChainsMode();
-        break;
-    case AppMode::EDIT_OBSTACLES:
-        HandleRectanglesMode();
-        break;
-    default:
-        break;
     }
-
-
+    else if (w.m_Context->mode == AppMode::EDIT_OBSTACLES)
+    {
+        HandleRectanglesMode();
+    }
 }
 
 /* static */ 
@@ -378,9 +386,38 @@ void WindowMain::GLFW_MouseButtonCallback(GLFWwindow* window, int button, int ac
             }
         };
 
-    auto HandleRectanglesMode = []() 
+    auto HandleRectanglesMode = [&]() 
         {
+            // Handle only when button is pressed
+            if (action != GLFW_PRESS)
+            {
+                return;
+            }
 
+            double xpos, ypos;
+            glfwGetCursorPos(window, &xpos, &ypos);
+
+            float x = static_cast<float>(xpos),
+                  y = static_cast<float>(ypos);
+
+            glm::vec2 relativeMousePos = { x - w.m_ViewportPosition.x, y - w.m_ViewportPosition.y};
+            glm::vec2 scenePos = w.m_Scene->Convert_WindowToWorld(relativeMousePos);
+
+            if (!w.m_Context->obstacleCandidate.has_value())
+            {
+                // Create a new candidate
+                RectangleObstacle obstacle;
+                obstacle.start = scenePos;
+                obstacle.end = scenePos;
+
+                w.m_Context->obstacleCandidate = obstacle; 
+            }
+            else 
+            {
+                // Accept the candidate
+                
+                w.m_Context->obstacleCandidate = std::nullopt;
+            }
         };
 
     if (w.m_Context->mode == AppMode::EDIT_START_END_CHAINS)

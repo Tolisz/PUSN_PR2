@@ -48,6 +48,7 @@ public:
     void set1ui(const char* name, GLuint v0);
     void set2i(const char* name, GLint v0, GLint v1);
     void set2fv(const char* name, const glm::vec2& value);
+    void set2fv(const char* name, const glm::vec2* table, int size);
     void set3f(const char* name, GLfloat v0, GLfloat v1, GLfloat v2);
     void set3fv(const char* name, const glm::vec3& value);
     void set4fv(const char* name, const glm::vec4& value);

@@ -1,8 +1,10 @@
 #pragma once 
 
 #include "ChainConfig.hpp"
+#include "RectangleObstacle.hpp"
 
 #include <optional>
+#include <set>
 
 enum class AppMode
 {
@@ -29,8 +31,12 @@ public:
 
 	AppMode mode = AppMode::EDIT_START_END_CHAINS;
 
+	// Chain Configuration 
+
 	float L1 = 1.0f;	// Length of the first link
 	float L2 = 1.0f;	// Length of the second link
+
+	// Chain Logic 
 
 	bool bSetStartChain = true;
 	bool bChainSolutionFirst = true;
@@ -38,4 +44,9 @@ public:
 
 	chain_opt chainConfiguration_start;
 	chain_opt chainConfiguration_end;
+
+	// Obstacles Logic 
+
+	obstacle_opt obstacleCandidate;
+	std::set<RectangleObstacle> obstacles;
 };

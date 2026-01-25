@@ -213,6 +213,11 @@ void Shader::set2fv(const char* name, const glm::vec2& value)
     glUniform2fv(glGetUniformLocation(m_ID, name), 1, (float*)&value);
 }
 
+void Shader::set2fv(const char* name, const glm::vec2* table, int size)
+{
+    glUniform2fv(glGetUniformLocation(m_ID, name), size, (float*)table);
+}
+
 void Shader::set3f(const char* name, GLfloat v0, GLfloat v1, GLfloat v2)
 {
     glUniform3f(glGetUniformLocation(m_ID, name), v0, v1, v2);

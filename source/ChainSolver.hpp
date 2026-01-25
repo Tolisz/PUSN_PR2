@@ -1,6 +1,7 @@
 #pragma once 
 
 #include "ChainConfig.hpp"
+#include "RectangleObstacle.hpp"
 
 #include <utility>
 #include <optional>
