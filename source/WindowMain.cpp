@@ -54,7 +54,7 @@ void WindowMain::RenderGUI(double deltaTime)
 {
     GUI_Windows();
 
-    static bool show_demo_window = true;
+    static bool show_demo_window = false;
     if (show_demo_window)
         ImGui::ShowDemoWindow(&show_demo_window);
 }
