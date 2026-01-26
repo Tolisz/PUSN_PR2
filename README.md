@@ -64,12 +64,23 @@ All subsequent commands should be called from Windows Power Shell.
 ```
 
 ```
-.\build\Release\PUSN_RP4.exe
+.\build\Release\PUSN_RP2.exe
 ```
 
 ### Linux 
 
 All subsequent commands should be called from terminal. Compilation was checked using **g++** (version 11.4.0) and **clang++** (version 14.0.0) compilers.
+
+```
+$ git clone --recurse-submodules -j8 https://github.com/Tolisz/PUSN_PR2.git
+$ cd PUSN_PR2
+$ cmake -S . -B build
+$ cmake --build build --config Release -j 26
+```
+
+```
+./build/PUSN_RP2
+```
 
 ## Used Libraries
 

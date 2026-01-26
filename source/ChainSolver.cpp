@@ -8,13 +8,13 @@ ChainSolver::Forward(const float& L1, const float& L2, const ChainConfig& config
 {
 	glm::vec2 p1, p2;
 
-	p1.x = L1 * std::cosf(configuration.a1);
-	p1.y = L1 * std::sinf(configuration.a1);
+	p1.x = L1 * std::cos(configuration.a1);
+	p1.y = L1 * std::sin(configuration.a1);
 
 	float a12 = configuration.a1 + configuration.a2;
 
-	p2.x = p1.x + L2 * std::cosf(a12);
-	p2.y = p1.y + L2 * std::sinf(a12);
+	p2.x = p1.x + L2 * std::cos(a12);
+	p2.y = p1.y + L2 * std::sin(a12);
 
 	return {p1, p2};
 }
@@ -26,7 +26,7 @@ ChainSolver::Inverse(const float& L1, const float& L2, const glm::vec2& point)
 	const float& y = point.y;
 
 	float norm_square = x * x + y * y;
-	float norm = std::sqrtf(norm_square);
+	float norm = std::sqrt(norm_square);
 
 	// Check if point is reachable based on links' lengths
 	if (norm < std::abs(L1 - L2) || (L1 + L2) < norm)
@@ -39,13 +39,13 @@ ChainSolver::Inverse(const float& L1, const float& L2, const glm::vec2& point)
 	// Compute a2 angles
 	// Second angle is negative, so we should move it into a [0, 360) range
 	float D = (norm_square - L1 * L1 - L2 * L2) / (2 * L1 * L2);
-	config_1.a2 = + std::acosf(D);
-	config_2.a2 = 2.0f * std::numbers::pi_v<float> - std::acosf(D); 
+	config_1.a2 = + std::acos(D);
+	config_2.a2 = 2.0f * std::numbers::pi_v<float> - std::acos(D); 
 
 	// Compute a1 angles
-	float phi = std::atan2f(y, x);
+	float phi = std::atan2(y, x);
 	float cos_gamma = (L1 * L1 + norm_square - L2 * L2) / (2 * L1 * norm);
-	float gamma = std::acosf(cos_gamma);
+	float gamma = std::acos(cos_gamma);
 	config_1.a1 = phi - gamma;
 	config_2.a1 = phi + gamma;
 

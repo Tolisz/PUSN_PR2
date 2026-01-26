@@ -46,7 +46,7 @@ void WindowMain::Render(double deltaTime)
     {
         float percent = static_cast<float>(deltaTime) / m_Context->animationDuration;
         m_Context->animationPercent += percent;
-        m_Context->animationPercent = std::fmodf(m_Context->animationPercent, 1.0f);
+        m_Context->animationPercent = std::fmod(m_Context->animationPercent, 1.0f);
     }
 }
 
