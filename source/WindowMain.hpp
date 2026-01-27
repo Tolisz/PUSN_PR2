@@ -38,6 +38,11 @@ private:
 	
 private:
 
+	void CheckDefinedChainsToRemove(const RectangleObstacle& obstacle);
+	void SetCornerPostion(const glm::vec2& screenPos);
+
+private:
+
 	static const std::string cs_DockingSpaceName;
 	static const std::string cs_ViewportWindowName;
 	static const std::string cs_ParametersWindowName;

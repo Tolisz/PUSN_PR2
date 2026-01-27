@@ -199,7 +199,27 @@ glm::vec2 Scene::Convert_WindowToWorld(const glm::vec2& windowCoordinate)
 	}
 }
 
-// glm::vec2 Scene::Convert_WorldToWindow(glm::vec2 worldCoordinate)
-// {
+glm::vec2 Scene::Convert_WorldToWindow(const glm::vec2& worldCoordinate)
+{
+	const float& width = static_cast<float>(m_FrameBuffer.GetWidth());
+    const float& height = static_cast<float>(m_FrameBuffer.GetHeight());
+    float aspect = width / height;
 
-// }
+    float ndcX, ndcY;
+
+    if (aspect > 1.0f)
+    {
+        ndcX = worldCoordinate.x / (aspect * m_Scaler);
+        ndcY = worldCoordinate.y / m_Scaler;
+    }
+    else 
+    {
+        ndcX = worldCoordinate.x / m_Scaler;
+        ndcY = (worldCoordinate.y * aspect) / m_Scaler;
+    }
+
+    float windowX = (ndcX + 1.0f) * (width / 2.0f);
+    float windowY = (1.0f - ndcY) * (height / 2.0f);
+
+    return { windowX, windowY };
+}

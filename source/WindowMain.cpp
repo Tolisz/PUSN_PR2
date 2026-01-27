@@ -366,13 +366,15 @@ void WindowMain::GLFW_CursorPosCallback(GLFWwindow* window, double xpos, double 
 
     auto HandleRectanglesMode = [&]() 
         {
-            // Handle only if candidate exists
-            if (!w.m_Context->obstacleCandidate.has_value())
+            if (w.m_Context->obstacleCandidate.has_value())
             {
+                w.m_Context->obstacleCandidate.value().end = scenePos;
                 return;
             }
-
-            w.m_Context->obstacleCandidate.value().end = scenePos;
+            else if (w.m_Context->obstacleToChange.has_value())
+            {
+                w.SetCornerPostion(relativeMousePos);
+            }
         };
 
     if (w.m_Context->mode == AppMode::EDIT_START_END_CHAINS)
@@ -484,6 +486,66 @@ void WindowMain::GLFW_MouseButtonCallback(GLFWwindow* window, int button, int ac
             const auto& L1 = w.m_Context->L1;
             const auto& L2 = w.m_Context->L2;
             
+            // MODIFY OBSTACLE LOGIC
+            if (mods == GLFW_MOD_CONTROL)
+            {
+                if (button == GLFW_MOUSE_BUTTON_LEFT)
+                {
+                    if (!w.m_Context->obstacleToChange.has_value())
+                    {
+                        for (auto it = w.m_Context->obstacles.begin(); it != w.m_Context->obstacles.end(); ++it)
+                        {
+                            const auto& r1 = it->start;
+                            const auto& r3 = it->end;
+                            const glm::vec2 r2 = {r3.x, r1.y};
+                            const glm::vec2 r4 = {r1.x, r3.y};
+                            
+                            glm::vec2 corners[4] = { 
+                                w.m_Scene->Convert_WorldToWindow(r1),
+                                w.m_Scene->Convert_WorldToWindow(r2),
+                                w.m_Scene->Convert_WorldToWindow(r3),
+                                w.m_Scene->Convert_WorldToWindow(r4) 
+                            };
+
+                            const float minimalPixelDistance = 10.0f;
+                            bool bFoundCorner = false;
+                            for (int i = 0; i < 4; ++i)
+                            {
+                                if (glm::distance(relativeMousePos, corners[i]) < minimalPixelDistance) 
+                                {
+                                    w.m_Context->obstacleToChange = it;
+                                    w.m_Context->obstacleCorner = i;
+                                    bFoundCorner = true;
+                                    break;
+                                }
+                            }
+
+                            if (bFoundCorner)
+                            {
+                                w.SetCornerPostion(relativeMousePos);
+                                break;
+                            }
+                        }
+                    }
+                    else 
+                    {
+                        w.CheckDefinedChainsToRemove(*w.m_Context->obstacleToChange.value());
+
+                        w.m_Context->obstacleToChange = std::nullopt;
+                        w.m_Context->obstacleCorner = std::nullopt;
+                        w.m_Context->parametricSpace.UpdateSpace(L1, L2, w.m_Context->obstacles);
+                    }
+                }
+
+                return;
+            }
+
+            if (w.m_Context->obstacleToChange.has_value())
+            {
+                return;
+            }
+
+            // ADD / REMOVE OBSTACLES LOGIC
             if (button == GLFW_MOUSE_BUTTON_LEFT)
             {
                 if (!w.m_Context->obstacleCandidate.has_value())
@@ -501,38 +563,8 @@ void WindowMain::GLFW_MouseButtonCallback(GLFWwindow* window, int button, int ac
                     auto& candidate = w.m_Context->obstacleCandidate;
                     w.m_Context->obstacles.push_back(candidate.value());
                     
-                    // Check if set chains should be redefined
-                    bool bRemovedStart = false;
-                    bool bRemovedEnd = false;
-                    if (w.m_Context->chainConfiguration_start.has_value())
-                    {
-                        if (ChainSolver::ObstacleIntersection(L1, L2, w.m_Context->chainConfiguration_start.value(), candidate.value()))
-                        {
-                            w.m_Context->chainConfiguration_start = std::nullopt;
-                            bRemovedStart = true;
-                        }
-                    }
-
-                    if (w.m_Context->chainConfiguration_end.has_value())
-                    {
-                        if (ChainSolver::ObstacleIntersection(L1, L2, w.m_Context->chainConfiguration_end.value(), candidate.value()))
-                        {
-                            w.m_Context->chainConfiguration_end = std::nullopt;
-                            bRemovedEnd = true;
-                        }
-                    }                
-
+                    w.CheckDefinedChainsToRemove(candidate.value());
                     candidate = std::nullopt;
-
-                    // Update chain mode
-                    if ((bRemovedStart && bRemovedEnd) || (bRemovedStart && !bRemovedEnd))
-                    {
-                        w.m_Context->bSetStartChain = true;
-                    }
-                    else if (!bRemovedStart && bRemovedEnd)
-                    {
-                        w.m_Context->bSetStartChain = false;
-                    }
 
                     // Update parametric space
                     w.m_Context->parametricSpace.UpdateSpace(L1, L2, w.m_Context->obstacles);
@@ -586,4 +618,73 @@ void WindowMain::GLFW_ScrollCallback(GLFWwindow* window, double xoffset, double 
 
     float currentScaler = w.m_Scene->GetScaler();
     w.m_Scene->SetScaler(currentScaler - 0.5f * static_cast<float>(yoffset));
+}
+
+void WindowMain::SetCornerPostion(const glm::vec2& screenPos)
+{
+    if (!m_Context->obstacleToChange.has_value())
+    {
+        return;
+    }
+
+    auto obstacle = m_Context->obstacleToChange.value();
+    int corner = m_Context->obstacleCorner.value();
+
+    glm::vec2 worldPos = m_Scene->Convert_WindowToWorld(screenPos);
+
+    if (corner == 0)
+    {
+        obstacle->start = worldPos;
+    }
+    else if (corner == 1)
+    {
+        obstacle->start.y = worldPos.y;
+        obstacle->end.x = worldPos.x;
+    }
+    else if (corner == 2)
+    {
+        obstacle->end = worldPos;
+    }
+    else if (corner == 3)
+    {
+        obstacle->end.y = worldPos.y;
+        obstacle->start.x = worldPos.x;
+    }
+}
+
+void WindowMain::CheckDefinedChainsToRemove(const RectangleObstacle& obstacle)
+{
+    const auto& L1 = m_Context->L1;
+    const auto& L2 = m_Context->L2;
+
+    // Check if set chains should be redefined
+    bool bRemovedStart = false;
+    bool bRemovedEnd = false;
+    if (m_Context->chainConfiguration_start.has_value())
+    {
+        if (ChainSolver::ObstacleIntersection(L1, L2, m_Context->chainConfiguration_start.value(), obstacle))
+        {
+            m_Context->chainConfiguration_start = std::nullopt;
+            bRemovedStart = true;
+        }
+    }
+
+    if (m_Context->chainConfiguration_end.has_value())
+    {
+        if (ChainSolver::ObstacleIntersection(L1, L2, m_Context->chainConfiguration_end.value(), obstacle))
+        {
+            m_Context->chainConfiguration_end = std::nullopt;
+            bRemovedEnd = true;
+        }
+    }   
+
+    // Update chain mode
+    if ((bRemovedStart && bRemovedEnd) || (bRemovedStart && !bRemovedEnd))
+    {
+        m_Context->bSetStartChain = true;
+    }
+    else if (!bRemovedStart && bRemovedEnd)
+    {
+        m_Context->bSetStartChain = false;
+    }
 }

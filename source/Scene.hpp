@@ -22,7 +22,7 @@ public:
 	void SetScaler(const float& scaler);
 
 	glm::vec2 Convert_WindowToWorld(const glm::vec2& windowCoordinate);
-	// glm::vec2 Convert_WorldToWindow(glm::vec2 worldCoordinate);
+	glm::vec2 Convert_WorldToWindow(const glm::vec2& worldCoordinate);
 
 private:
 

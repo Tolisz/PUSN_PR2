@@ -38,6 +38,9 @@ public:
 
 	obstacle_opt obstacleCandidate;
 	std::list<RectangleObstacle> obstacles;
+	
+	std::optional<std::list<RectangleObstacle>::iterator> obstacleToChange;
+	std::optional<int> obstacleCorner; // 0 - start; 1 - {end.x, start.y}; 2 - end; 3 - {start.x, end.y}
 
 	// Parametric Space 
 	ChainParametricSpace parametricSpace;
